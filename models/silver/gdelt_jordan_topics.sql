@@ -19,6 +19,7 @@
 
 SELECT 
   TO_DATE(article_date) AS article_date,
+  DATE_SUB(article_date, DAYOFWEEK(article_date) - 1) AS week_start_date,
   topic,
   article_count,
   avg_tone,

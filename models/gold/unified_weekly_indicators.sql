@@ -3,8 +3,8 @@
     schema='gold',
     tags=['gold', 'unified', 'weekly', 'indicators']
 ) }}
-
 /*
+
   Gold Model: Unified Weekly Indicators
 
   PURPOSE:
@@ -28,12 +28,16 @@
 */
 
 WITH weekly_spine AS (
-  SELECT DISTINCT
-    DATE_TRUNC('WEEK', event_date + INTERVAL 1 DAY) - INTERVAL 1 DAY AS week_start_date,
-    YEAR(event_date) AS year,
-    WEEKOFYEAR(event_date) AS week
-  FROM {{ ref('acled_jordan_events') }}
-  WHERE event_date >= '2020-01-01'
+  SELECT
+      CAST(
+          DATE_TRUNC('WEEK', event_date + INTERVAL 1 DAY)
+          - INTERVAL 1 DAY
+          AS DATE
+      ) AS week_start_date,
+      COUNT(DISTINCT search_term) AS search_terms_available
+  FROM {{ ref('google_trends') }}
+  WHERE event_date IS NOT NULL
+  GROUP BY 1
 ),
 
 media_weekly AS (
@@ -71,7 +75,7 @@ events_weekly AS (
     SUM(CASE WHEN disorder_type = 'Strategic developments' THEN 1 ELSE 0 END) AS strategic_dev_count,
     SUM(CASE WHEN event_type = 'Protests' THEN 1 ELSE 0 END) AS protests_count,
     SUM(CASE WHEN event_type = 'Riots' THEN 1 ELSE 0 END) AS riots_count,
-    COUNT(DISTINCT admin1) AS affected_governorates
+    COUNT(DISTINCT governorate_name) AS affected_governorates
   FROM {{ ref('acled_jordan_events') }}
   WHERE event_date >= '2020-01-01'
   GROUP BY DATE_TRUNC('WEEK', event_date + INTERVAL 1 DAY) - INTERVAL 1 DAY
@@ -79,8 +83,8 @@ events_weekly AS (
 
 SELECT
   s.week_start_date,
-  s.year,
-  s.week,
+  YEAR(s.week_start_date) AS year,
+  WEEKOFYEAR(s.week_start_date) AS week,
   COALESCE(m.topic_count, 0) AS media_topic_count,
   COALESCE(m.total_articles, 0) AS total_articles,
   m.avg_media_tone,

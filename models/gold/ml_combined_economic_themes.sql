@@ -42,6 +42,8 @@ WITH labor_features AS (
     -- Employment search features
     avg_unemployment_search,
     avg_jobs_search,
+    avg_unemployment_search_ar,
+    avg_jobs_search_ar,
     
     -- Lagged labor features
     labor_events_lag1,
@@ -79,6 +81,14 @@ economic_features AS (
     avg_inflation_search,
     avg_prices_search,
     avg_cost_living_search,
+    avg_fuel_search,
+    avg_food_search,
+    avg_electricity_search,
+    avg_inflation_search_ar,
+    avg_cost_living_search_ar,
+    avg_fuel_search_ar,
+    avg_food_search_ar,
+    avg_electricity_search_ar,
     
     -- Lagged economic features
     economic_events_lag1,
@@ -124,6 +134,8 @@ SELECT
   -- Current month employment searches
   l.avg_unemployment_search,
   l.avg_jobs_search,
+  l.avg_unemployment_search_ar,
+  l.avg_jobs_search_ar,
   
   -- Lagged labor features (for predictive models)
   l.labor_events_lag1,
@@ -154,6 +166,14 @@ SELECT
   e.avg_inflation_search,
   e.avg_prices_search,
   e.avg_cost_living_search,
+  e.avg_fuel_search,
+  e.avg_food_search,
+  e.avg_electricity_search,
+  e.avg_inflation_search_ar,
+  e.avg_cost_living_search_ar,
+  e.avg_fuel_search_ar,
+  e.avg_food_search_ar,
+  e.avg_electricity_search_ar,
   
   -- Lagged economic features (for predictive models)
   e.economic_events_lag1,

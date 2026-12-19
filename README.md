@@ -20,15 +20,16 @@ Bronze (raw ingestion)  →  Silver (cleaned, dbt)  →  Gold (thematic, monthly
 
 ## The question
 
-**Does economic hardship drive protests in Jordan, or do protests, media attention, and public searches drive economic outcomes?** We integrated conflict events (ACLED), Google search trends, media coverage (GDELT), and World Bank economic indicators (2021-2025) to find out.
+**How are protests, media attention, public searches, and economic conditions in Jordan related?** We integrated conflict events (ACLED), Google search trends, media coverage (GDELT), and World Bank economic indicators (2021-2025) to find out.
 
-**The answer:** Protests, media coverage, and public searches correlation with inflation — events appear to drive inflation at least as strongly as inflation drives events (r = 0.765 vs. r = 0.584), and this only becomes visible when protests are split by theme (economic vs. political) and analyzed monthly rather than mixed together quarterly. Full detail and caveats in [FINDINGS.md](FINDINGS.md).
+**The answer so far:** Weekly protests, media coverage, and searches were associated mainly because all three rose between October 2023 and January 2024. Outside that period, the correlations are close to zero. Monthly data also shows an association between economic protests and inflation, but those results have not yet been rechecked. None of this establishes causation. Full detail and caveats in [FINDINGS.md](FINDINGS.md).
 
 ## Key findings
 
-1. **Correlation between events, searches, and media** — there is correlation between protests, media coverage and searches, and searches/media also predict future protests (events ↔ media r = 0.66; searches lead events by ~1 week).
-2. **Economic protests predict inflation, not just the reverse** — events → inflation (r = 0.765, p < .001) is stronger than inflation → events (r = 0.584, p < .001), suggesting a self-reinforcing inflationary spiral rather than hardship as the sole driver.
-3. **Youth unemployment negatively correlates with protests** (r = -0.42) — contradicting the "frustrated youth" hypothesis; protests track policy trigger events (subsidy cuts, corruption) more than unemployment levels.
+1. **Events, searches, and media rose together during one major shock** — over 186 weeks, events ↔ media r = 0.63 and events ↔ searches r = 0.62. Excluding October 2023–January 2024, these fall to -0.01 and 0.07. There is no evidence that searches lead events.
+2. **No model beat a simple forecast** — assuming next week's protest count matches this week's had a mean absolute error of 2.00, compared with 2.14–2.28 for four models. Adding search or media data did not beat that baseline.
+3. **Economic protests are associated with inflation** *(monthly, not yet rechecked)* — r = 0.765 with events earlier and r = 0.584 with inflation earlier. This does not show that either one causes the other.
+4. **Youth unemployment negatively correlates with protests** *(quarterly, not yet rechecked)* — r = -0.42, which does not support the "frustrated youth" hypothesis.
 
 See [FINDINGS.md](FINDINGS.md) for evidence, methodology, and limitations.
 
