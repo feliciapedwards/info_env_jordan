@@ -3,6 +3,12 @@
 # [tool.databricks.environment]
 # environment_version = "5"
 # ///
+# DBTITLE 1,Note on these results
+# MAGIC %md
+# MAGIC > ⚠️ **Superseded results.** This notebook records an earlier analysis. Several of its conclusions were later rechecked and revised: correlations with economic indicators reflect shared trends rather than prediction, the youth unemployment link is most likely coincidental, and economic data comes from `bronze.jordan_econ_metrics_qtr` (Jordan's Department of Statistics), not the World Bank. See [FINDINGS.md](../FINDINGS.md) for the current results.
+
+# COMMAND ----------
+
 # DBTITLE 1,Overview
 # MAGIC %md
 # MAGIC # Jordan Information Environment - Comprehensive Analysis
