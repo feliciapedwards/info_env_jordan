@@ -57,32 +57,51 @@ monthly_economic_searches AS (
     
     -- Economic-related search trends
     AVG(trend_score) FILTER (WHERE search_term = 'inflation') AS avg_inflation_search,
-    AVG(trend_score) FILTER (WHERE search_term = 'prices') AS avg_prices_search,
+    CAST(NULL AS DOUBLE) AS avg_prices_search,  -- term not collected
     AVG(trend_score) FILTER (WHERE search_term = 'cost of living') AS avg_cost_living_search,
-    AVG(trend_score) FILTER (WHERE search_term = 'fuel prices') AS avg_fuel_search
+    AVG(trend_score) FILTER (WHERE search_term = 'fuel prices') AS avg_fuel_search,
+    AVG(trend_score) FILTER (WHERE search_term = 'food prices') AS avg_food_search,
+    AVG(trend_score) FILTER (WHERE search_term = 'electricity prices') AS avg_electricity_search,
+    -- English and Arabic stay separate: Google scales each term to its own 0-100
+    AVG(trend_score) FILTER (WHERE search_term = 'التضخم') AS avg_inflation_search_ar,
+    AVG(trend_score) FILTER (WHERE search_term = 'تكلفة المعيشة') AS avg_cost_living_search_ar,
+    AVG(trend_score) FILTER (WHERE search_term = 'أسعار الوقود') AS avg_fuel_search_ar,
+    AVG(trend_score) FILTER (WHERE search_term = 'أسعار المواد الغذائية') AS avg_food_search_ar,
+    AVG(trend_score) FILTER (WHERE search_term = 'أسعار الكهرباء') AS avg_electricity_search_ar
     
   FROM {{ ref('google_trends') }}
-  WHERE search_term IN ('inflation', 'prices', 'cost of living', 'fuel prices', 'economy')
+  WHERE search_term IN (
+    'inflation', 'cost of living', 'fuel prices', 'food prices', 'electricity prices',
+    'التضخم', 'تكلفة المعيشة', 'أسعار الوقود', 'أسعار المواد الغذائية', 'أسعار الكهرباء'
+  )
   GROUP BY 1
 ),
 
 monthly_economic_indicators AS (
-  -- Placeholder for World Bank economic indicators
-  -- TODO: Create silver.worldbank_indicators model first
-  SELECT 
-    CAST(NULL AS DATE) AS event_month,
-    CAST(NULL AS DOUBLE) AS inflation_rate,
-    CAST(NULL AS DOUBLE) AS gdp_growth_rate,
-    CAST(NULL AS DOUBLE) AS cpi_index,
-    CAST(NULL AS DOUBLE) AS consumer_confidence_index
-  WHERE 1=0  -- Return no rows until worldbank_indicators is available
+  -- Quarterly values repeated across each month of the quarter (see the Silver model).
+  -- Three months share one reading, so they are not independent observations.
+  SELECT
+    event_month,
+    inflation_rate,
+    gdp_growth_rate,
+    CAST(NULL AS DOUBLE) AS cpi_index,  -- no source yet
+    CAST(NULL AS DOUBLE) AS consumer_confidence_index  -- no source yet
+  FROM {{ ref('economic_indicators_monthly') }}
+),
+
+month_bounds AS (
+  SELECT
+    DATE_TRUNC('month', MIN(event_date)) AS first_month,
+    DATE_TRUNC('month', MAX(event_date)) AS last_month
+  FROM {{ ref('acled_jordan_events') }}
+  WHERE event_date IS NOT NULL
 ),
 
 month_spine AS (
-  -- Generate all months from min to max event_date
-  SELECT DISTINCT DATE_TRUNC('month', event_date) AS event_month
-  FROM {{ ref('acled_jordan_events') }}
-  WHERE event_date IS NOT NULL
+  -- Every calendar month in the ACLED range, including months with no events,
+  -- so LAG(..., 1) always means the previous calendar month
+  SELECT EXPLODE(SEQUENCE(first_month, last_month, INTERVAL 1 MONTH)) AS event_month
+  FROM month_bounds
 )
 
 -- Combine all features
@@ -111,6 +130,13 @@ SELECT
   t.avg_prices_search,
   t.avg_cost_living_search,
   t.avg_fuel_search,
+  t.avg_food_search,
+  t.avg_electricity_search,
+  t.avg_inflation_search_ar,
+  t.avg_cost_living_search_ar,
+  t.avg_fuel_search_ar,
+  t.avg_food_search_ar,
+  t.avg_electricity_search_ar,
   
   -- Economic target variables (what we want to predict)
   i.inflation_rate,

@@ -47,3 +47,9 @@ archive/
 
 # User-specific Databricks workspace files
 .user.yml
+
+# Harness ML datasets and generated artifacts
+/ml/data/
+/ml/harness/
+.venv/
+.env.save

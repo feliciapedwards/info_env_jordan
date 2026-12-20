@@ -58,30 +58,40 @@ monthly_employment_searches AS (
     -- Employment-related search trends (average scores)
     AVG(trend_score) FILTER (WHERE search_term = 'unemployment') AS avg_unemployment_search,
     AVG(trend_score) FILTER (WHERE search_term = 'jobs') AS avg_jobs_search,
-    AVG(trend_score) FILTER (WHERE search_term = 'employment') AS avg_employment_search
+    -- English and Arabic stay separate: Google scales each term to its own 0-100
+    AVG(trend_score) FILTER (WHERE search_term = 'البطالة') AS avg_unemployment_search_ar,
+    AVG(trend_score) FILTER (WHERE search_term = 'وظائف') AS avg_jobs_search_ar,
+    CAST(NULL AS DOUBLE) AS avg_employment_search  -- term not collected
     
   FROM {{ ref('google_trends') }}
-  WHERE search_term IN ('unemployment', 'jobs', 'employment', 'wages', 'hiring')
+  WHERE search_term IN ('unemployment', 'jobs', 'البطالة', 'وظائف')
   GROUP BY 1
 ),
 
 monthly_employment_indicators AS (
-  -- Placeholder for World Bank employment indicators
-  -- TODO: Create silver.worldbank_indicators model first
-  -- For now, return NULL so the model compiles
-  SELECT 
-    CAST(NULL AS DATE) AS event_month,
-    CAST(NULL AS DOUBLE) AS unemployment_rate,
-    CAST(NULL AS DOUBLE) AS labor_force_participation_rate,
-    CAST(NULL AS DOUBLE) AS youth_unemployment_rate
-  WHERE 1=0  -- Return no rows until worldbank_indicators is available
+  -- Quarterly values repeated across each month of the quarter (see the Silver model).
+  -- Three months share one reading, so they are not independent observations.
+  SELECT
+    event_month,
+    unemployment_rate,
+    youth_unemployment_rate,
+    CAST(NULL AS DOUBLE) AS labor_force_participation_rate  -- no source yet
+  FROM {{ ref('economic_indicators_monthly') }}
+),
+
+month_bounds AS (
+  SELECT
+    DATE_TRUNC('month', MIN(event_date)) AS first_month,
+    DATE_TRUNC('month', MAX(event_date)) AS last_month
+  FROM {{ ref('acled_jordan_events') }}
+  WHERE event_date IS NOT NULL
 ),
 
 month_spine AS (
-  -- Generate all months from min to max event_date
-  SELECT DISTINCT DATE_TRUNC('month', event_date) AS event_month
-  FROM {{ ref('acled_jordan_events') }}
-  WHERE event_date IS NOT NULL
+  -- Every calendar month in the ACLED range, including months with no events,
+  -- so LAG(..., 1) always means the previous calendar month
+  SELECT EXPLODE(SEQUENCE(first_month, last_month, INTERVAL 1 MONTH)) AS event_month
+  FROM month_bounds
 )
 
 -- Combine all features with LEFT JOINs to preserve all months
@@ -109,6 +119,8 @@ SELECT
   t.avg_unemployment_search,
   t.avg_jobs_search,
   t.avg_employment_search,
+  t.avg_unemployment_search_ar,
+  t.avg_jobs_search_ar,
   
   -- Economic target variables (what we want to predict)
   i.unemployment_rate,

@@ -24,6 +24,7 @@
 
 SELECT 
   event_date,
+  DATE_SUB(event_date, DAYOFWEEK(event_date) - 1) AS week_start_date,
   google_trends_date_label,
   FROM_UNIXTIME(timestamp) AS timestamp_datetime,
   search_term,

@@ -37,7 +37,7 @@ models:
         description: Average Google Trends score for 'unemployment' searches (0-100)
       
       - name: unemployment_rate
-        description: TARGET - Unemployment rate (%) from World Bank
+        description: TARGET - Unemployment rate (%) from silver.economic_indicators_monthly (quarterly value repeated monthly)
       
       - name: labor_events_lag1
         description: Labor events from 1 month ago (for predictive modeling)
@@ -81,7 +81,7 @@ models:
         description: Average Google Trends score for 'inflation' searches (0-100)
       
       - name: inflation_rate
-        description: TARGET - Inflation rate (%) from World Bank
+        description: TARGET - Inflation rate (%) from silver.economic_indicators_monthly (quarterly value repeated monthly)
 
   - name: ml_combined_economic_themes
     description: |

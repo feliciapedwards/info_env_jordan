@@ -46,6 +46,7 @@ WITH base_data AS (
   SELECT 
     event_id_cnty,
     TO_DATE(event_date) AS event_date,
+    DATE_SUB(event_date, DAYOFWEEK(event_date) - 1) AS week_start_date,
     year,
     time_precision,
     disorder_type,
@@ -232,6 +233,7 @@ enriched_data AS (
 SELECT 
   event_id_cnty,
   event_date,
+  week_start_date,
   year,
   time_precision,
   disorder_type,

@@ -20,17 +20,25 @@ Bronze (raw ingestion)  →  Silver (cleaned, dbt)  →  Gold (thematic, monthly
 
 ## The question
 
-**Does economic hardship drive protests in Jordan, or do protests, media attention, and public searches drive economic outcomes?** We integrated conflict events (ACLED), Google search trends, media coverage (GDELT), and World Bank economic indicators (2021-2025) to find out.
+**How are protests, media attention, public searches, and economic conditions in Jordan related?** We integrated conflict events (ACLED), Google search trends, media coverage (GDELT), and quarterly economic indicators (2021-2025) to find out.
 
-**The answer:** Protests, media coverage, and public searches correlation with inflation — events appear to drive inflation at least as strongly as inflation drives events (r = 0.765 vs. r = 0.584), and this only becomes visible when protests are split by theme (economic vs. political) and analyzed monthly rather than mixed together quarterly. Full detail and caveats in [FINDINGS.md](FINDINGS.md).
+**The answer so far:** Weekly protests, media coverage, and searches were associated mainly because all three rose between October 2023 and January 2024. Outside that period, the correlations are close to zero. Economic protests, inflation and youth unemployment show strong correlations by level, but these come from shared trends and a few unusual quarters, and none predicts the others. No forecasting model beat a simple guess. None of this establishes causation. Full detail and caveats in [FINDINGS.md](FINDINGS.md).
 
 ## Key findings
 
-1. **Correlation between events, searches, and media** — there is correlation between protests, media coverage and searches, and searches/media also predict future protests (events ↔ media r = 0.66; searches lead events by ~1 week).
-2. **Economic protests predict inflation, not just the reverse** — events → inflation (r = 0.765, p < .001) is stronger than inflation → events (r = 0.584, p < .001), suggesting a self-reinforcing inflationary spiral rather than hardship as the sole driver.
-3. **Youth unemployment negatively correlates with protests** (r = -0.42) — contradicting the "frustrated youth" hypothesis; protests track policy trigger events (subsidy cuts, corruption) more than unemployment levels.
+1. **Events, searches, and media rose together during one major shock** — over 186 weeks, events ↔ media r = 0.63 and events ↔ searches r = 0.62. Excluding October 2023–January 2024, these fall to -0.01 and 0.07. There is no evidence that searches lead events.
+2. **No model beat a simple forecast** — assuming next week's protest count matches this week's had a mean absolute error of 2.00, compared with 2.14–2.28 for four models. Adding search or media data did not beat that baseline.
+3. **Economic protests and inflation share a trend, not a predictive link** *(rechecked, 14 quarters)* — both fell after 2022 (r = 0.78 by level), but changes in protests do not predict changes in inflation (r = 0.29, p = 0.37). The originally reported 0.765 and 0.584 did not reproduce.
+4. **Youth unemployment was lower in busier quarters, likely by coincidence** *(rechecked)* — r = -0.72, but this depends on three quarters driven by fuel prices and the Gaza war (r = -0.35, not significant, without them). Neither predicts the other.
 
-See [FINDINGS.md](FINDINGS.md) for evidence, methodology, and limitations.
+## Known limitations
+
+- ACLED data ends 2025-08-01 because API access was lost; later zero counts are missing data.
+- Economic protest counts are 0 from Q2 2024 onward, which may reflect AI classification rather than reality.
+- Economic indicators are quarterly; monthly tables repeat each value three times.
+- Rebuilding Silver re-runs `ai_classify()` and can change theme counts.
+
+See [FINDINGS.md](FINDINGS.md) for evidence, methodology, data pitfalls, and lessons learned.
 
 ## Stack & dbt tests
 
@@ -54,4 +62,4 @@ For project structure, data source details, table catalog, and theme-to-policy m
 
 ---
 
-**Last Updated**: November 2026 · **Maintainer**: feliciapedwards@gmail.com · **License**: MIT ([LICENSE](LICENSE))
+**Last Updated**: December 2026 · **Maintainer**: feliciapedwards@gmail.com · **License**: MIT ([LICENSE](LICENSE))
