@@ -13,8 +13,7 @@ tests/
 ├── singular/                         # One-off, specific tests
 │   ├── test_acled_event_date_consistency.sql
 │   ├── test_end_to_end_pipeline.sql    ⭐ PRIMARY E2E TEST
-│   ├── test_data_freshness.sql
-│   └── test_gold_correlation_summary.sql
+│   └── test_data_freshness.sql
 │
 └── schema tests (defined in models/*/schema.yml)
 ```
@@ -107,21 +106,6 @@ dbt test --select gold.*
 
 **Expected result**: 0 rows returned  
 **Note**: This test WILL fail if you haven't refreshed data in >1 year (expected behavior)
-
----
-
-#### `test_gold_correlation_summary.sql`
-
-**Purpose**: Validates key research findings are present.
-
-**What it checks**:
-- ✅ Economic events → inflation relationship exists
-- ✅ Events ↔ searches relationships exist
-- ✅ Events ↔ media relationship exists
-- ✅ Correlations are strong enough (|r| ≥ 0.25)
-- ✅ Statistically significant (p < 0.05)
-
-**Expected result**: 0 rows returned
 
 ---
 

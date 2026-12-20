@@ -17,9 +17,13 @@ This project requires API keys for certain data sources. **Never commit API keys
    - Required for: `bronze/01_ingest_acle`
 
 3. **No credentials needed** for:
-   - World Bank API (public)
+   - World Bank API (public; ingested for exploration only, not used by the dbt models)
    - GDELT API (public)
    - geoBoundaries (public)
+
+4. **Quarterly economic indicators** (`bronze.jordan_econ_metrics_qtr`)
+   - This is the economic source the dbt models use: GDP growth, unemployment, youth unemployment and inflation, described as coming from Jordan's Department of Statistics.
+   - It is loaded separately; no ingestion notebook in this repo creates it.
 
 ### Storing Credentials Securely in Databricks
 

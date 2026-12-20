@@ -8,7 +8,7 @@ For the silver layer acled events, I want to call out that I used ai_classify().
 Bronze (raw ingestion)  →  Silver (cleaned, dbt)  →  Gold (thematic, monthly, ML-ready)
    ACLED, GDELT,              standardized schemas,       theme_labor_employment
    Google Trends,             AI enrichments,             theme_economic_conditions
-   World Bank,                deduplication                ml_combined_economic_themes
+   Jordan DoS (quarterly),    deduplication                ml_combined_economic_themes
    geoBoundaries
 ```
 

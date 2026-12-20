@@ -103,12 +103,21 @@
 
 ### Economic Indicator Tables
 
-#### World Bank Indicators (2 formats)
+#### `info_env_jordan.bronze.jordan_econ_metrics_qtr` (used by the dbt models)
+
+**Description**: Quarterly economic indicators for Jordan in long format (`year`, `quarter`, `metric`, `value`)  
+**Source**: Described in an analysis notebook as coming from Jordan's Department of Statistics; loaded separately, not by an ingestion notebook in this repo  
+**Coverage**: 2005–2026, 88 quarters  
+**Metrics used**: `gdp_growth`, `unemployment`, `youth_unemployment`, `inflation_avg_qtr`
+
+This is the only economic source that `silver.economic_indicators_monthly` and the Gold tables read.
+
+#### World Bank Indicators (2 formats, not used by the dbt models)
 
 **`info_env_jordan.bronze.worldbank_jordan_long`**  
 **`info_env_jordan.bronze.worldbank_jordan_wide`**
 
-**Description**: World Bank economic indicators in long and wide formats  
+**Description**: World Bank annual economic indicators in long and wide formats. Ingested for exploration only; no dbt model reads them.  
 **Source**: World Bank API  
 **Refresh**: Quarterly
 
@@ -208,23 +217,26 @@
 
 ### `info_env_jordan.silver.economic_indicators_monthly`
 
-**Description**: World Bank indicators at monthly grain  
-**Rows**: ~400 monthly records  
-**Source**: `bronze.worldbank_jordan_long` via dbt
+**Description**: Quarterly economic indicators repeated across the three months of each quarter  
+**Source**: `bronze.jordan_econ_metrics_qtr` via dbt (`models/silver/economic_indicators_monthly.sql`)  
+**Grain**: One row per month. Values change only once per quarter, so there are about 3 identical months per real observation.
 
-**Schema** (10 columns):
+**Schema**:
 
 | Column | Type | Description |
 |--------|------|-------------|
-| `year` | INT | Year |
-| `month` | INT | Month (1-12) |
-| `indicator_code` | STRING | WB indicator code |
-| `indicator_name` | STRING | Indicator full name |
-| `value` | DOUBLE | Indicator value |
-| `unemployment_rate` | DOUBLE | Monthly unemployment % |
-| `youth_unemployment_rate` | DOUBLE | Youth unemployment % |
-| `inflation_rate` | DOUBLE | CPI inflation % |
-| `gdp_growth` | DOUBLE | GDP growth % (annualized) |
+| `event_month` | DATE | First day of the month |
+| `gdp_growth_rate` | DOUBLE | GDP growth % (quarterly value) |
+| `unemployment_rate` | DOUBLE | Unemployment % (quarterly value) |
+| `youth_unemployment_rate` | DOUBLE | Youth unemployment % (quarterly value) |
+| `inflation_rate` | DOUBLE | Average inflation % for the quarter |
+| `source_quarter` | STRING | Quarter the value came from, e.g. `2023 Q4` |
+| `data_granularity` | STRING | Always `quarterly_repeated` |
+| `has_forward_filled_values` | BOOLEAN | TRUE if any value was carried forward from an earlier quarter |
+| `month_of_quarter` | INT | 1, 2 or 3 |
+| `processed_at` | TIMESTAMP | dbt run time |
+
+⚠️ Analyses should aggregate to quarters before computing correlations. Monthly rows overstate the sample size by about 3×.
 
 ---
 
@@ -237,7 +249,7 @@ Cleaned geographic boundaries with validation
 Annual economic indicators
 
 #### `info_env_jordan.silver.worldbank_jordan_standardized`  
-Standardized World Bank data (all indicators)
+Standardized World Bank data (all indicators). Not used by the Gold dbt models.
 
 #### `info_env_jordan.silver.acled_disorder_trend_analysis`  
 Trend analysis of disorder events
@@ -283,72 +295,66 @@ Trend analysis of disorder events
 
 #### `info_env_jordan.gold.theme_economic_conditions` ⭐
 
-**Description**: PRIMARY TABLE for inflation/GDP prediction  
-**Rows**: 44 months  
-**Grain**: One row per month  
-**Use Case**: Economic forecasting
+**Description**: Monthly economic protests, economic search interest and economic indicators  
+**Grain**: One row per month, on a continuous month spine (44 months)  
+**dbt model**: `models/gold/theme_economic_conditions.sql`
 
-**Schema** (31 columns):
+**Key columns**:
 
-| Column | Type | Description | Predictive Power |
-|--------|------|-------------|------------------|
-| `event_month` | DATE | First day of month | Time dimension |
-| `economic_event_count` | INT | Economic protests/strikes | ⭐⭐⭐ Strong (r=0.765***) |
-| `inflation_search_avg` | DOUBLE | Inflation search interest | ⭐⭐⭐ Strong (r=0.722***) |
-| `fuel_search_avg` | DOUBLE | Fuel price searches | ⭐⭐ Moderate |
-| `cost_living_search_avg` | DOUBLE | Cost searches | ⭐⭐ Moderate |
-| `media_economy_tone` | DOUBLE | Economic news sentiment | ⭐⭐ Moderate |
-| `inflation_rate` | DOUBLE | CPI inflation % | **TARGET** |
-| `gdp_growth` | DOUBLE | GDP growth % | **TARGET** |
-| `unemployment_rate` | DOUBLE | Unemployment % | Context |
+| Column | Type | Description |
+|--------|------|-------------|
+| `event_month` | DATE | First day of month |
+| `total_economic_events` | INT | ACLED events classified as economic |
+| `inflation_protests`, `fuel_price_protests`, `cost_living_protests`, `subsidy_protests`, `tax_protests`, `utility_protests` | INT | Counts by economic sub-theme |
+| `avg_inflation_search`, `avg_cost_living_search`, `avg_fuel_search`, `avg_food_search`, `avg_electricity_search` | DOUBLE | English Google Trends interest (0–100) |
+| `avg_*_search_ar` | DOUBLE | The same terms in Arabic |
+| `avg_prices_search` | DOUBLE | Always NULL: this term is not collected |
+| `inflation_rate`, `gdp_growth_rate` | DOUBLE | From `silver.economic_indicators_monthly` (quarterly value repeated monthly) |
+| `cpi_index`, `consumer_confidence_index` | DOUBLE | Always NULL: not available |
 
-**Key Finding**: Economic protests → inflation (r=0.765***), stronger than inflation → protests (r=0.584***)
+**Findings (see [FINDINGS.md](FINDINGS.md) #2)**: Economic protests and inflation rose together (quarterly r = 0.75), but changes in one do not track changes in the other (r = 0.29, p = 0.37). The relationship reflects a shared trend, not prediction. Economic event counts are 0 in every quarter from Q2 2024 onward; treat those zeros with caution.
 
 ---
 
 #### `info_env_jordan.gold.theme_labor_employment` ⭐
 
-**Description**: Labor protests & unemployment analysis  
-**Rows**: 44 months  
-**Use Case**: Employment forecasting, wage policy
+**Description**: Monthly labor protests, job-related search interest and unemployment  
+**Grain**: One row per month, on a continuous month spine (44 months)  
+**dbt model**: `models/gold/theme_labor_employment.sql`
 
-**Schema** (29 columns):
+**Key columns**:
 
 | Column | Type | Description |
 |--------|------|-------------|
-| `event_month` | DATE | Month |
-| `labor_event_count` | INT | Labor strikes, wage protests |
-| `wage_protest_count` | INT | Wage-specific protests |
-| `unemployment_search_avg` | DOUBLE | Unemployment searches |
-| `jobs_search_avg` | DOUBLE | Job searches |
-| `unemployment_rate` | DOUBLE | **TARGET** |
-| `youth_unemployment_rate` | DOUBLE | **TARGET** |
+| `event_month` | DATE | First day of month |
+| `total_labor_events` | INT | ACLED events classified as labor |
+| `wage_disputes`, `teacher_strikes`, `layoff_protests`, `working_conditions_protests`, `healthcare_worker_protests` | INT | Counts by labor sub-theme |
+| `avg_unemployment_search`, `avg_jobs_search` | DOUBLE | English Google Trends interest (0–100) |
+| `avg_unemployment_search_ar`, `avg_jobs_search_ar` | DOUBLE | The same terms in Arabic |
+| `avg_employment_search` | DOUBLE | Always NULL: this term is not collected |
+| `unemployment_rate`, `youth_unemployment_rate` | DOUBLE | From `silver.economic_indicators_monthly` (quarterly value repeated monthly) |
+| `labor_force_participation_rate` | DOUBLE | Always NULL: not available |
 
-**Counterintuitive Finding**: Youth unemployment negatively correlates with protests (r=-0.42*)
+**Findings (see [FINDINGS.md](FINDINGS.md) #3)**: Youth unemployment was lower in quarters with more events (r = -0.72), but the link disappears for economic and labor events alone (r = -0.28) and when three unusual quarters are dropped (r = -0.35, p = 0.29). Most likely a coincidence of timing.
 
 ---
 
 #### `info_env_jordan.gold.ml_combined_economic_themes` ⭐
 
-**Description**: ML-READY dataset with lagged features  
-**Rows**: ~44 months  
-**Columns**: 48 features  
-**Use Case**: PRIMARY for machine learning models
+**Description**: Monthly dataset combining the economic and labor themes, with lagged columns, for modeling experiments  
+**Grain**: One row per month (~44 months)  
+**dbt model**: `models/gold/ml_combined_economic_themes.sql`
 
-**Feature Types**:
-1. **Current month** (15 features): Events, searches, media by theme
-2. **Lagged features** (20 features): 1-3 month lags of key variables
-3. **Rolling averages** (8 features): 3-month rolling means
-4. **Target variables** (3): inflation_rate, unemployment_rate, gdp_growth
-
-**Modeling Guidance**:
-- **Baseline**: Linear regression (R² ~ 0.65 for inflation)
-- **Recommended**: Random Forest, XGBoost (handles non-linearity)
-- **Feature importance**: economic_event_count, inflation_search_avg are top 2
+**Caveats**:
+- Economic indicators change only quarterly, so there are about 14 independent observations, not 44.
+- In the experiments in `ml/`, no model beat a simple "same as last period" baseline (see [FINDINGS.md](FINDINGS.md)).
+- Treat this as an exploratory dataset, not a validated forecasting input.
 
 ---
 
 ### Summary & Correlation Tables
+
+> ⚠️ The tables below were created in Databricks notebooks, not by dbt models in this repository. Their contents reflect earlier analyses and may contradict the rechecked results in [FINDINGS.md](FINDINGS.md).
 
 #### `info_env_jordan.gold.correlation_causation_summary`
 
@@ -388,7 +394,7 @@ Weekly indicators with additional derived metrics
 
 **Description**: Quarterly aggregation of events + economics  
 **Rows**: ~18 quarters  
-**Note**: Monthly thematic analysis (above) performs better for prediction
+**Note**: Quarterly grain matches the economic data's real frequency. Prefer it for correlations with economic indicators.
 
 ---
 
@@ -544,15 +550,15 @@ Regional/Palestinian solidarity events
 ➡️ **Use**: `gold.unified_weekly_indicators`  
 **Why**: Weekly grain, all indicators in one place, early warning capable
 
-### For Machine Learning / Prediction
+### For Machine Learning Experiments
 ➡️ **Use**: `gold.ml_combined_economic_themes`  
-**Why**: 48 ML-ready features, lagged variables, proven predictive power
+**Why**: Lagged features in one table. Note that no model has yet beaten a simple baseline, and the economic targets have only ~14 quarterly observations.
 
 ### For Economic Policy Analysis
 ➡️ **Use**:
 - Inflation/GDP: `gold.theme_economic_conditions`
 - Employment/wages: `gold.theme_labor_employment`  
-**Why**: Thematic separation, monthly grain, validated correlations
+**Why**: Thematic separation and monthly grain. Aggregate to quarters for economic correlations.
 
 ### For Exploratory Analysis
 ➡️ **Use**: Silver layer tables (`silver.acled_jordan_events`, etc.)  
@@ -627,7 +633,7 @@ FROM info_env_jordan.bronze.google_trends;
 
 ---
 
-**Last Updated**: September 16, 2024  
+**Last Updated**: December 2026  
 **Version**: 2.0  
 **Maintainer**: feliciapedwards@gmail.com  
 **Verified Against**: Unity Catalog `info_env_jordan` (AWS Databricks)
